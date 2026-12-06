@@ -1,6 +1,6 @@
 # Estructura · Topohit Android
 
-Qué hay en cada carpeta de la app y **por qué** está ahí. Base: `TheLibrary/normas/estructura-base.md`.
+Qué hay en cada carpeta de la app y **por qué** está ahí. Base: `clase/estructura-base.md` del repo [conocimiento](https://github.com/BorjaD-Dev/conocimiento).
 Las normas de código están en [`REGLAS_CODIGO.md`](REGLAS_CODIGO.md). Si se crea, se mueve o se borra una
 carpeta, se cambia aquí en el mismo commit.
 
