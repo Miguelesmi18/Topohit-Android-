@@ -139,7 +139,6 @@
     <string name="modelo_accuracy">Accuracy</string>
     <string name="modelo_precision">Precision</string>
     <string name="modelo_recall">Recall</string>
-    <string name="modelo_roc_auc">ROC-AUC</string>
     <string name="perfil_sin_partidas">Todavía no has jugado ninguna partida</string>
     <string name="guardar">Guardar</string>
     <string name="cancelar">Cancelar</string>

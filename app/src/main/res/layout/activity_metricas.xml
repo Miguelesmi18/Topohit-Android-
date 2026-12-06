@@ -193,18 +193,6 @@
                         style="@style/DatoEtiqueta"
                         android:text="@string/modelo_recall" />
                 </LinearLayout>
-
-                <LinearLayout style="@style/CajaDato">
-
-                    <TextView
-                        android:id="@+id/LblMetricasRocAuc"
-                        style="@style/DatoNumero"
-                        android:text="@string/sin_dato" />
-
-                    <TextView
-                        style="@style/DatoEtiqueta"
-                        android:text="@string/modelo_roc_auc" />
-                </LinearLayout>
             </LinearLayout>
 
             <TextView

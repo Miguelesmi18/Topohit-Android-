@@ -55,7 +55,8 @@ df = df.rename(columns={"sessionId": "session_id", "userId": "user_id", "dateTim
                         "molesEscaped": "moles_escaped", "maxCombo": "max_combo",
                         "goldenHits": "golden_hits", "avgReactionMs": "avg_reaction_ms",
                         "helpClicks": "help_clicks"})
-columnas = ["session_id", "user_id", "date_time", "difficulty", "session_length", "errors_made",
+# username: el nombre del niño (métrica común obligatoria del reto, la API la da con cada partida)
+columnas = ["session_id", "user_id", "username", "date_time", "difficulty", "session_length", "errors_made",
             "final_score", "n_attempts", "hits", "accuracy", "moles_escaped", "max_combo",
             "golden_hits", "abandoned", "avg_reaction_ms", "help_clicks"]
 df = df[columnas]

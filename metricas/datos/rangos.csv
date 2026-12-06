@@ -1,6 +1,6 @@
 ,session_length,session_length,session_length,errors_made,errors_made,errors_made,final_score,final_score,final_score,hits,hits,hits,moles_escaped,moles_escaped,moles_escaped,max_combo,max_combo,max_combo,golden_hits,golden_hits,golden_hits,avg_reaction_ms,avg_reaction_ms,avg_reaction_ms,help_clicks,help_clicks,help_clicks
 ,min,mean,max,min,mean,max,min,mean,max,min,mean,max,min,mean,max,min,mean,max,min,mean,max,min,mean,max,min,mean,max
 difficulty,,,,,,,,,,,,,,,,,,,,,,,,,,,
-Difícil,90,124.8,186,3,3.0,3,1215,1520.0,2340,85,111.0,166,6,7.4,10,5,6.4,7,3,4.8,7,510,574.8,646,0,0.0,0
-Fácil,42,94.7,194,4,4.9,5,170,756.4,1970,16,66.3,170,5,14.0,21,1,4.6,7,0,1.9,6,523,780.9,984,0,0.0,0
-Normal,52,130.4,195,2,2.8,3,540,1489.2,2535,39,114.6,199,1,9.1,20,1,6.2,9,0,2.4,6,461,632.6,740,0,0.0,0
+Difícil,18,67.2,186,0,4.7,35,190,1010.0,2340,18,64.9,166,0,4.2,10,3,14.2,33,0,2.3,7,378,559.2,667,0,0.0,0
+Fácil,24,81.1,194,0,22.2,394,170,1211.7,3345,16,72.4,170,0,8.5,21,1,25.2,68,0,2.0,6,313,597.7,984,0,0.1,1
+Normal,7,85.8,195,0,3.8,28,45,1169.2,2535,4,80.0,199,0,5.9,20,1,13.5,48,0,1.8,6,461,598.8,740,0,0.1,1

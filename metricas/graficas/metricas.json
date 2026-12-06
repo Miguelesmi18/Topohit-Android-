@@ -1,24 +1,58 @@
 {
   "metricas": {
-    "sesiones": 400,
-    "player_count": 112,
-    "returning_players": 67,
-    "retention_rate": 59.82,
-    "churn_rate": 40.18,
-    "average_session_length": 135.0,
-    "dau_medio": 6.8,
-    "mau_medio": 64.0,
-    "dau_mau": 0.106,
-    "sesiones_por_jugador": 3.57,
-    "partidas_abandonadas": 11.0,
-    "ayudas_por_partida": 0.69
+    "sesiones": 60,
+    "player_count": 17,
+    "returning_players": 16,
+    "retention_rate": 94.12,
+    "churn_rate": 5.88,
+    "average_session_length": 81.7,
+    "dau_medio": 1.56,
+    "mau_medio": 7.67,
+    "dau_mau": 0.203,
+    "partidas_abandonadas": 10.0,
+    "ayudas_por_partida": 0.07
   },
   "modelo": {
-    "accuracy": 0.913,
-    "precision": 0.875,
-    "recall": 1.0,
-    "roc_auc": 0.865,
-    "jugadores_entrenamiento": 89,
-    "jugadores_prueba": 23
+    "accuracy": 0.804,
+    "precision": 0.714,
+    "recall": 0.789,
+    "jugadores_entrenamiento": 201,
+    "jugadores_prueba": 51,
+    "matriz": [
+      [
+        26,
+        6
+      ],
+      [
+        4,
+        15
+      ]
+    ],
+    "importancias": {
+      "session_length": 0.0,
+      "final_score": 0.134,
+      "errores_por_minuto": 0.798,
+      "help_clicks": 0.06,
+      "abandoned": 0.0,
+      "avg_reaction_ms": 0.008
+    }
+  },
+  "comparacion_modelos": {
+    "Árbol de decisión (max_depth=3)": {
+      "accuracy": 0.804,
+      "recall": 0.789
+    },
+    "Regresión logística": {
+      "accuracy": 0.745,
+      "recall": 0.632
+    },
+    "Random forest (100 árboles)": {
+      "accuracy": 0.784,
+      "recall": 0.737
+    }
+  },
+  "datos": {
+    "metricas_y_graficas": "partidas reales (datos/playtest.csv)",
+    "modelo": "sesiones simuladas (datos/sesiones_simuladas.csv)"
   }
 }

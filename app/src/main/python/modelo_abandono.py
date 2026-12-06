@@ -2,11 +2,11 @@
 #  TOPOHIT · Métricas · Modelo de abandono (pestaña «Mètriques» de la tablet)
 #  Un árbol de decisión que predice si un niño volverá a jugar (returning_player) con los
 #  datos de su PRIMERA partida. Es el mismo modelo que metricas/03_analisis.py (escritorio):
-#  las mismas features, max_depth=4, 80 % entrenamiento / 20 % prueba y random_state=42.
+#  las mismas 6 features, max_depth=3, 80 % entrenamiento / 20 % prueba y random_state=42.
 #  Se entrena con las sesiones simuladas (sesiones_simuladas.csv, en la carpeta de la app),
 #  igual que el escritorio mientras haya pocos jugadores reales.
-#  Devuelve en JSON accuracy, precision, recall y ROC-AUC, y las gráficas del modelo en
-#  base64 (matriz de confusión, curva ROC e importancia de cada variable).
+#  Devuelve en JSON accuracy, precision y recall, y las gráficas del modelo en
+#  base64 (matriz de confusión e importancia de cada variable).
 #  Sin textos de conclusiones (lo pide el PDF de Métricas).
 # =====================================================================
 
@@ -17,8 +17,10 @@ import json
 import pandas as pd
 import numpy as np
 
-FEATURES = ["session_length", "errors_made", "final_score", "hits", "moles_escaped",
-            "avg_reaction_ms", "help_clicks", "abandoned", "errores_por_minuto"]
+# Las mismas 6 variables de la primera partida que usa 03_analisis.py (el escritorio)
+FEATURES = ["session_length", "final_score", "errores_por_minuto", "help_clicks",
+            "abandoned", "avg_reaction_ms"]
+PROFUNDIDAD = 3               # como mucho 3 preguntas seguidas, igual que en el escritorio
 RUTA_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sesiones_simuladas.csv")
 
 
@@ -89,7 +91,7 @@ def separar(X, y, test_size, random_state):
     return X[entrenamiento], X[prueba], y[entrenamiento], y[prueba]
 
 
-# Paso 3: Numpy - Árbol de decisión (gini, max_depth=4)
+# Paso 3: Numpy - Árbol de decisión (gini, max_depth=3)
 def gini(y):
     resultado = 0.0
     if len(y) > 0:
@@ -146,35 +148,14 @@ def probabilidad(nodo, fila):
     return nodo["probabilidad"]
 
 
-# Paso 4: Numpy - Métricas del modelo (accuracy, precision, recall, ROC-AUC y curva ROC)
-def curva_roc(y, probabilidades):
-    umbrales = np.unique(probabilidades)[::-1]
-    positivos = max(int(y.sum()), 1)
-    negativos = max(int(len(y) - y.sum()), 1)
-    fpr = [0.0]
-    tpr = [0.0]
-    for umbral in umbrales:
-        prediccion = probabilidades >= umbral
-        tpr.append(float((prediccion & (y == 1)).sum() / positivos))
-        fpr.append(float((prediccion & (y == 0)).sum() / negativos))
-    return np.array(fpr), np.array(tpr)
-
-
-# Área bajo la curva ROC, sumando trapecios (como roc_auc_score)
-def area_roc(fpr, tpr):
-    area = 0.0
-    for i in range(1, len(fpr)):
-        area = area + (fpr[i] - fpr[i - 1]) * (tpr[i] + tpr[i - 1]) / 2
-    return area
-
-
+# Paso 4: Numpy - Entrenar el árbol y calcular accuracy, precision y recall
 def entrenar_modelo(jugadores):
     X = jugadores[FEATURES].to_numpy(dtype=float)
     y = jugadores["returning_player"].to_numpy(dtype=int)
     X_train, X_test, y_train, y_test = separar(X, y, test_size=0.2, random_state=42)
 
     importancias = np.zeros(len(FEATURES))
-    arbol = crear_nodo(X_train, y_train, 0, 4, importancias, len(y_train))
+    arbol = crear_nodo(X_train, y_train, 0, PROFUNDIDAD, importancias, len(y_train))
     if importancias.sum() > 0:
         importancias = importancias / importancias.sum()
 
@@ -194,16 +175,12 @@ def entrenar_modelo(jugadores):
     recall = 0.0
     if verdaderos_pos + falsos_neg > 0:
         recall = verdaderos_pos / (verdaderos_pos + falsos_neg)
-    fpr, tpr = curva_roc(y_test, probabilidades)
 
     return {
         "accuracy": round(float((y_pred == y_test).mean()), 3),
         "precision": round(float(precision), 3),
         "recall": round(float(recall), 3),
-        "roc_auc": round(float(area_roc(fpr, tpr)), 3),
         "matriz": np.array([[verdaderos_neg, falsos_pos], [falsos_neg, verdaderos_pos]]),
-        "fpr": fpr,
-        "tpr": tpr,
         "importancias": pd.DataFrame({"feature": FEATURES, "importancia": importancias}),
         "jugadores_entrenamiento": int(len(y_train)),
         "jugadores_prueba": int(len(y_test)),
@@ -239,17 +216,7 @@ def crear_graficas(resultado):
     plt.ylabel("Realidad")
     graficas.append(("Modelo: matriz de confusión", fig))
 
-    # 2. Curva ROC
-    fig = plt.figure(figsize=(8, 4.5))
-    plt.plot(resultado["fpr"], resultado["tpr"], color="#3B7DD8",
-             label="Árbol de decisión (AUC = " + str(resultado["roc_auc"]) + ")")
-    plt.plot([0, 1], [0, 1], linestyle="--", color="#B0B0B0", label="Al azar")
-    plt.xlabel("Falsos positivos")
-    plt.ylabel("Verdaderos positivos")
-    plt.legend()
-    graficas.append(("Modelo: curva ROC", fig))
-
-    # 3. Importancia de cada variable
+    # 2. Importancia de cada variable
     importancias = resultado["importancias"].sort_values("importancia")
     fig = plt.figure(figsize=(8, 4.5))
     plt.barh(importancias["feature"], importancias["importancia"], color="#5BAA3A")
@@ -284,7 +251,6 @@ def generar():
         "accuracy": resultado["accuracy"],
         "precision": resultado["precision"],
         "recall": resultado["recall"],
-        "roc_auc": resultado["roc_auc"],
         "jugadores_entrenamiento": resultado["jugadores_entrenamiento"],
         "jugadores_prueba": resultado["jugadores_prueba"],
         "graficas": imagenes,

@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
 // 2. Se las pasa en JSON al script de Python estadisticas_jugador.py (Chaquopy).
 // 3. Python devuelve los números y las gráficas de Matplotlib en base64, y aquí se pintan.
 // 4. Después, modelo_abandono.py entrena el árbol de decisión (¿volverá a jugar?) con las sesiones
-//    simuladas y devuelve accuracy, precision, recall, ROC-AUC y sus gráficas, que van detrás.
+//    simuladas y devuelve accuracy, precision, recall y sus gráficas, que van detrás.
 // Las estadísticas de todos los niños están en el escritorio.
 class MetricasActivity : PantallaBase()
 {
@@ -208,7 +208,6 @@ class MetricasActivity : PantallaBase()
         findViewById<TextView>(R.id.LblMetricasAccuracy).text = modelo.accuracy.toString()
         findViewById<TextView>(R.id.LblMetricasPrecisionModelo).text = modelo.precision.toString()
         findViewById<TextView>(R.id.LblMetricasRecall).text = modelo.recall.toString()
-        findViewById<TextView>(R.id.LblMetricasRocAuc).text = modelo.rocAuc.toString()
 
         if(metricas.partidas == 0)
         {

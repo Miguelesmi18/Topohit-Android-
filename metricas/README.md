@@ -2,13 +2,16 @@
 
 Pipeline en Python que intenta responder a **por qué dejan de jugar los niños**. Solo usa el modo Infinito.
 
+- **Para entender y defender el código, los modelos y cada gráfica: [`EXPLICACION.md`](EXPLICACION.md).**
+- Las conclusiones y las propuestas para la presentación técnica: [`CONCLUSIONES.md`](CONCLUSIONES.md).
+
 Se ejecuta desde esta carpeta, en este orden:
 
 | Script | Qué hace | Salida |
 | --- | --- | --- |
-| `01_playtest.py` | Descarga las partidas reales de Infinito de la API (`GET api/sesiones/todas` con el usuario `profe`) y saca el mínimo, la media y el máximo de cada variable por dificultad | `datos/playtest.csv`, `datos/rangos.csv` |
-| `02_simulacion.py` | Genera **400 sesiones** con esos rangos y con las reglas de frustración | `datos/sesiones_simuladas.csv` |
-| `03_analisis.py` | Calcula las métricas derivadas, hace las 11 gráficas (Matplotlib) y entrena un árbol de decisión que predice `returning_player` | `informe_metricas.pdf` (v2 del 25/11, 11 páginas), `graficas/*.png`, `graficas/metricas.json` |
+| `01_playtest.py` | Descarga las partidas reales de Infinito de la API (`GET api/sesiones/todas` con el usuario `profe`, con su `username`) y saca el mínimo, la media y el máximo de cada variable por dificultad | `datos/playtest.csv`, `datos/rangos.csv` |
+| `02_simulacion.py` | Genera **500 sesiones** (252 niños) con esos rangos y con la regla de frustración | `datos/sesiones_simuladas.csv` |
+| `03_analisis.py` | Inspecciona y limpia los datos; calcula las métricas derivadas y las gráficas de datos con las **partidas reales** (`datos/playtest.csv`); entrena con las **sesiones simuladas** un árbol de decisión que predice `returning_player`, lo compara con regresión logística y random forest; hace **8 gráficas** | `graficas/*.png`, `graficas/metricas.json` |
 
 ```
 pip install -r requirements.txt
@@ -17,68 +20,84 @@ python 02_simulacion.py
 python 03_analisis.py
 ```
 
-Las **conclusiones** para la presentación técnica están en [`CONCLUSIONES.md`](CONCLUSIONES.md).
+## Cambios del 06/12/2026 (lo obligatorio del reto)
 
-## Reglas de la simulación
+- **Métricas reales, simulación para entrenar:** las métricas derivadas y las 5 gráficas de datos salen de las partidas
+  reales de la base de datos (`datos/playtest.csv`: 60 partidas de 17 niños tras limpiar). Las sesiones simuladas solo se
+  usan para entrenar el modelo, porque con 17 niños no puede aprender. Es lo mismo que hace la pantalla del escritorio.
+- **`username`:** es una métrica común obligatoria. `01_playtest.py` la guarda (la API la da con cada partida) y
+  `02_simulacion.py` pone `nino_1`, `nino_2`… a los niños simulados. **Falta volver a ejecutar `01_playtest.py` con la API
+  arrancada** para que `datos/playtest.csv` la tenga.
+- **Exploración y limpieza, como pide el reto:** `inspeccionar()` enseña `info()`, `describe()` y `head()`, y `cargar()` quita
+  filas sin datos básicos (`dropna`), `session_id` repetidos, duraciones de 0 s o de más de 30 minutos, puntos o errores
+  negativos y partidas con más de 60 errores por minuto (alguien aporreando la pantalla). En el playtest quita 3 partidas de
+  prueba (por ejemplo, 394 errores en 129 s).
+- Sin curva ROC ni ROC-AUC: los profesores dijeron que no hacen falta.
 
-- **Habilidad:** cada niño tiene una habilidad entre 0 y 1. Cuanta más tiene, más dura la partida, más puntos y aciertos
-  consigue, antes reacciona y menos ayudas pide.
-- **Frustración (la regla del PDF):** si en la primera partida hace **4 o más errores por minuto** o pide **2 o más ayudas**,
-  la probabilidad de no volver sube un 75 % (de 0,20 a 0,95). Si abandona la primera partida a medias, sube otro 15 %.
-- **Los que vuelven:** juegan de 1 a 8 partidas más y mejoran un poco en cada una. Abren Normal y Difícil con los puntos
-  del juego: 500 en Fácil y 800 en Normal.
-- **Ayudas:** las partidas reales son de antes del 24/11 y tienen `help_clicks = 0`. Por eso las ayudas se simulan
-  de 0 a 4. Cuando haya partidas con ayudas, se vuelve a ejecutar `01_playtest.py`.
+## Cambios del 04/12/2026 (tras la mesa de validación)
+
+- **Simulación:** 500 sesiones, el máximo del reto. Los que vuelven juegan de 1 a 4 partidas más, así que hay más niños
+  y ningún grupo de las gráficas de abandono baja de 27. Además:
+  - un niño medio juega como la media del playtest real;
+  - los puntos se calculan con las reglas del juego (`ReglasJuego.kt`): en Difícil cada toque da más;
+  - solo se juega de lunes a viernes en horario de clase;
+  - las ayudas se piden sobre todo en la primera partida.
+- **Menos código:** `03_analisis.py` pasa de 956 a unas 450 líneas, de las que más de un tercio son comentarios.
+  - Se quitan el generador del informe PDF (ya entregado), `generar_informe()`/`base64` (no los usaba nadie)
+    y 4 gráficas que no se entendían o repetían información.
+  - Las gráficas de porcentajes van siempre de 0 a 100 %.
+  - Fuera la curva ROC y el ROC-AUC, porque no se han dado en clase. El reto acepta «corba ROC i/o matriu de confusió»,
+    y el modelo se evalúa con la matriz de confusión, accuracy, precision y recall.
+- **Modelo:**
+  - 6 variables en lugar de 9; se quitan las que repetían información, como aciertos o errores sin dividir por el tiempo;
+  - `max_depth=3` para que el árbol se pueda leer.
+- **Comentarios:** cada bloque dice *qué hace* y *por qué*. Cada gráfica dice *qué muestra*, *cómo se lee* y *qué concluimos*.
 
 ## Modelo
 
-`DecisionTreeClassifier(max_depth=4, random_state=42)`. Usa estas features de la **primera partida** del jugador:
+`DecisionTreeClassifier(max_depth=3, random_state=42)`. Usa estas features de la **primera partida** del jugador:
 
-- duración, errores, puntos, aciertos y topos escapados;
-- tiempo de reacción;
+- duración y puntos;
+- errores por minuto;
 - ayudas;
 - si la abandonó;
-- errores por minuto.
+- tiempo de reacción.
 
-Los datos se reparten 80 % para entrenar y 20 % para probar, con `train_test_split` y `random_state=42`.
-Resultado con la semilla 42: accuracy 0,913, precision 0,875, recall 1,0 y ROC-AUC 0,865.
-Las variables más importantes son los errores por minuto (0,67) y las ayudas (0,18): el modelo **descubre las reglas
-de frustración** que se programaron.
+Los datos se reparten 80 % para entrenar y 20 % para probar, con `train_test_split`, `stratify` y `random_state=42`.
 
-## Pestaña «Mètriques» (tablet): hecha
+**Resultado (semilla 42):**
 
-Al final se ha hecho como pidió el equipo: **en la tablet, las estadísticas propias del niño**.
-- El script es `app/src/main/python/estadisticas_jugador.py`, con el mismo estilo que `03_analisis.py`.
-- Recibe las partidas de `GET api/sesiones/mias` desde Kotlin y devuelve los números y 7 gráficas en base64.
-- **El modelo también va en la tablet (25/11)**, porque el PDF pide sus resultados en la vista «Mètriques».
-  Chaquopy usa Python 3.11 (por la tablet de 32 bits) y ahí no tiene scikit-learn para 32 bits, así que
-  `app/src/main/python/modelo_abandono.py` hace con numpy el mismo árbol de decisión que `03_analisis.py`
-  (mismas features, `max_depth=4`, 80/20 estratificado, `random_state=42`), con las sesiones simuladas
-  (`app/src/main/python/sesiones_simuladas.csv`, copia de `datos/`). Sale **lo mismo que en el escritorio**:
-  accuracy 0,913, precision 0,875, recall 1,0 y ROC-AUC 0,865, con la misma matriz de confusión
-  (comprobado contra scikit-learn). La importancia de las variables cambia un poco porque scikit-learn
-  desempata al azar entre dos cortes igual de buenos.
+- accuracy 0,804, precision 0,714 y recall 0,789;
+- regresión logística: accuracy 0,745;
+- random forest: accuracy 0,784.
+
+La variable más importante es, con diferencia, errores por minuto (0,80): la primera pregunta del árbol es
+«¿errores por minuto ≤ 3,97?», así que el modelo **descubre la regla de frustración**.
+
+## Pestaña «Mètriques» (tablet)
+
+- En la tablet salen **las estadísticas propias del niño** (`app/src/main/python/estadisticas_jugador.py`, con las partidas de
+  `GET api/sesiones/mias`).
+- **El modelo también va en la tablet:** `app/src/main/python/modelo_abandono.py` hace con numpy el mismo árbol que
+  `03_analisis.py`, porque Chaquopy no tiene scikit-learn para la tablet de 32 bits.
+  - Usa las mismas 6 features, `max_depth=3`, el mismo reparto 80/20 y `random_state=42`.
+  - Se entrena con `app/src/main/python/sesiones_simuladas.csv`, que es una copia de `datos/`.
+  - Da los mismos números que scikit-learn (comprobado el 04/12).
 - Si se vuelve a generar `datos/sesiones_simuladas.csv`, hay que copiarlo también a `app/src/main/python/`
   y a `GolpeaTopos-Escritorio/TopohitEscritorio/Python/`.
 
-`03_analisis.py` (todos los jugadores, con el modelo de abandono) es para el **escritorio** y el informe PDF:
+## Escritorio
 
-## generar_informe() (escritorio)
-
-`generar_informe(ruta_csv)` de `03_analisis.py` devuelve un diccionario con tres partes:
-- `metricas`: los números;
-- `modelo`: accuracy, precision, recall y ROC-AUC;
-- `graficas`: cada gráfica en PNG y base64.
-
-No lleva textos de conclusiones, como pide el PDF. En el escritorio se enseñarán los PNG de `graficas/` y los
-números de `graficas/metricas.json`, con las partidas de `GET api/sesiones/todas`.
+`GolpeaTopos-Escritorio/TopohitEscritorio/Python/analisis.py` es una **copia exacta** de `03_analisis.py`: si se cambia uno,
+hay que cambiar el otro. `metricas_escritorio.py` la usa con las partidas reales de la API y deja los PNG y `resultado.json`.
+Ahí van las tarjetas y, por cada gráfica, su texto de «cómo se lee», sin conclusiones, como pide el reto.
 
 ## Código externo
 
 Lo que no sale en el vídeo de la optativa lleva encima `# Esta parte es de información externa que no sale en los vídeos`:
 - `urllib`;
-- `precision_score`, `recall_score`, `roc_auc_score`, `roc_curve` y `confusion_matrix`;
-- el backend `Agg`, `base64`, `PdfPages` y `__main__`.
+- `precision_score`, `recall_score` y `confusion_matrix`;
+- el backend `Agg` y `__main__`.
 
 El resto sigue el estilo del vídeo de RA1: pasos `# Paso N: Librería - Qué hace`, `pd`/`np`/`plt`, `df`, `X`/`y` y
 `train_test_split(test_size=0.2, random_state=42)`.
