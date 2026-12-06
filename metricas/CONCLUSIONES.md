@@ -7,9 +7,9 @@ Salen de `03_analisis.py` con la semilla 42 (datos del 06/12/2026). La explicaci
 ## De dónde salen los datos
 
 - **Métricas y gráficas de datos: partidas reales** de la base de datos (`datos/playtest.csv`, descargadas con
-  `01_playtest.py`). Son 63 partidas de Infinito de 17 niños; la limpieza quita 3 de prueba con más de 1 error por segundo
-  (por ejemplo, 394 errores en 129 s). Quedan **60 partidas**.
-- **Modelo: sesiones simuladas.** Con 17 niños no se puede entrenar, y el reto pide simular. Son 500 sesiones de 252 niños,
+  `01_playtest.py`). Son 70 partidas de Infinito de 20 niños; la limpieza quita 3 de prueba con más de 1 error por segundo
+  (por ejemplo, 394 errores en 129 s). Quedan **67 partidas**.
+- **Modelo: sesiones simuladas.** Con 20 niños no se puede entrenar, y el reto pide simular. Son 500 sesiones de 266 niños,
   con los rangos del playtest, los puntos del juego (`ReglasJuego.kt`) y la regla de frustración del reto (4 o más errores
   por minuto o 2 o más ayudas en la primera partida suben un 75 % la probabilidad de no volver).
 - **Ojo:** casi todos los niños reales son compañeros que han probado el juego, así que casi no hay abandono. Las conclusiones
@@ -20,60 +20,59 @@ Salen de `03_analisis.py` con la semilla 42 (datos del 06/12/2026). La explicaci
 
 | Métrica | Valor |
 | --- | --- |
-| Jugadores (`player_count`) | 17 |
-| Vuelven a jugar (`retention_rate`) | 94,1 % (16 jugadores) |
-| Solo juegan una vez (`churn_rate`) | 5,9 % (1 jugador) |
-| Duración media de la partida (`average_session_length`) | 82 s |
-| Partidas por jugador | 3,5 |
-| DAU medio / MAU medio | 1,6 / 7,7 (DAU/MAU = 0,20) |
-| Partidas abandonadas desde la pausa | 10 % |
-| Ayudas por partida | 0,07 |
+| Jugadores (`player_count`) | 20 |
+| Vuelven a jugar (`retention_rate`) | 85,0 % (17 jugadores) |
+| Solo juegan una vez (`churn_rate`) | 15,0 % (3 jugadores) |
+| Duración media de la partida (`average_session_length`) | 75 s |
+| Partidas por jugador | 3,4 |
+| DAU medio / MAU medio | 1,6 / 8,7 (DAU/MAU = 0,19) |
+| Partidas abandonadas desde la pausa | 12 % |
+| Ayudas por partida | 0,06 |
 
 **Por dificultad:**
 
 | | Partidas | Abandonadas | Duración | Puntos | Puntos por toque | Errores por minuto | Reacción |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Fácil | 26 | 12 % | 79 s | 1152 | 15,0 | **6,3** | 609 ms |
-| Normal | 23 | **13 %** | 89 s | 1218 | 14,0 | 3,8 | 601 ms |
+| Fácil | 30 | **17 %** | 72 s | 1049 | 15,2 | **5,4** | 619 ms |
+| Normal | 26 | 12 % | 81 s | 1110 | 14,1 | 3,3 | 612 ms |
 | Difícil | 11 | 0 % | 72 s | 1085 | 15,3 | 1,9 | 576 ms |
 
-- **Dónde se quedan:** 3 de los 17 niños no pasan de Fácil, 8 llegan como mucho a Normal y 6 llegan a Difícil.
-- **Fácil es donde más se falla:** 6,3 errores por minuto, por encima de los 4 de la regla de frustración, y la reacción más
-  lenta. Es donde empiezan y donde se decide si vuelven.
-- **Normal es donde más se deja la partida a medias** (13 %): es el salto de 3 a 6 agujeros.
-- **El único niño que no ha vuelto** hizo 40,8 errores por minuto en su primera partida: justo el caso de la regla de frustración.
-  4 de los 17 niños empezaron con 4 errores por minuto o más.
+- **Dónde se quedan:** 5 de los 20 niños no pasan de Fácil, 9 llegan como mucho a Normal y 6 llegan a Difícil.
+- **Fácil es donde más se falla y más se deja a medias:** 5,4 errores por minuto (por encima de los 4 de la regla de
+  frustración), la reacción más lenta y un 17 % de partidas sin acabar. Es donde empiezan y donde se decide si vuelven.
+- **Los 3 niños que no han vuelto:** uno hizo 40,8 errores por minuto en su primera partida (justo el caso de la regla de
+  frustración); los otros dos jugaron sin errores, y uno salió al segundo de empezar. 4 de los 20 niños empezaron con
+  4 errores por minuto o más.
 - **Cada toque vale lo mismo en todas las dificultades** (unos 15 puntos), aunque según `ReglasJuego.kt` en Difícil salen más
-  topos enfadados. Con 60 partidas todavía no se nota.
-- **Correlaciones:** más toques dan más puntos (0,90) y las partidas largas también (0,75); reaccionar rápido da más puntos
-  (−0,44). Casi no se han pedido ayudas (4 partidas con 1 ayuda), así que todavía no se puede ver su efecto con datos reales.
+  topos enfadados. Con 67 partidas todavía no se nota.
+- **Correlaciones:** más toques dan más puntos (0,91) y las partidas largas también (0,79); reaccionar rápido da más puntos
+  (−0,45). Casi no se han pedido ayudas (4 partidas con 1 ayuda), así que todavía no se puede ver su efecto con datos reales.
 
 ## Por qué dejan de jugar (sesiones simuladas)
 
 | En la primera partida… | No vuelven |
 | --- | --- |
-| Menos de 2 errores por minuto | 33 % |
-| De 2 a 4 errores por minuto | 29 % |
-| De 4 a 6 errores por minuto | **94 %** |
-| 6 o más errores por minuto | **93 %** |
-| 0 ayudas / 1 ayuda | 46 % / 56 % |
-| 2 ayudas / 3 o más | **90 % / 94 %** |
+| Menos de 2 errores por minuto | 23 % |
+| De 2 a 4 errores por minuto | 18 % |
+| De 4 a 6 errores por minuto | **92 %** |
+| 6 o más errores por minuto | **95 %** |
+| 0 ayudas / 1 ayuda | 44 % / 62 % |
+| 2 ayudas / 3 o más | **90 % / 100 %** |
 
-Todos los grupos tienen 27 niños o más.
+Todos los grupos tienen 22 niños o más.
 
-**Modelo** (`DecisionTreeClassifier`, profundidad 3, 201 jugadores para entrenar y 51 para probar):
+**Modelo** (`DecisionTreeClassifier`, profundidad 3, 212 jugadores para entrenar y 54 para probar):
 
-- accuracy 0,804, precision 0,714 y recall 0,789;
-- matriz de confusión: de los 32 que no vuelven acierta 26; de los 19 que vuelven acierta 15;
-- la variable que más pesa es, con diferencia, **errores por minuto (0,80)**; después, puntos (0,13) y ayudas (0,06);
-- la regresión logística (0,745) y el random forest (0,784) aciertan un poco menos, y además no se pueden dibujar.
+- accuracy 0,870, precision 0,800 y recall 0,842;
+- matriz de confusión: de los 35 que no vuelven acierta 31; de los 19 que vuelven acierta 16;
+- las variables que más pesan son **errores por minuto (0,79)** y **ayudas (0,15)**: las dos de la regla de frustración;
+- la regresión logística acierta menos (0,796); el random forest, 1 niño más de 54 (0,889), pero no se puede dibujar.
 
 **¿El modelo ha descubierto las reglas de frustración?** Sí:
 
 - La primera pregunta del árbol es «¿errores por minuto ≤ 3,97?»: los 4 errores por minuto que programamos.
-- Más abajo aparece «¿ayudas ≤ 1,5?», es decir, las 2 ayudas de la regla.
-- Las ayudas pesan menos en el modelo porque los que piden ayuda también hacen pocos puntos, y el árbol a veces usa los puntos
-  en su lugar. Aun así, si agrupamos a los niños por ayudas, con 2 o más no vuelve el 90 % (tabla de arriba).
+- La segunda, por la izquierda, es «¿ayudas ≤ 1,5?»: las 2 ayudas de la regla. Con 2 ayudas o más, no vuelve ninguno
+  (8 de 8 niños de entrenamiento).
 
 ## Propuestas para mejorar el juego
 
@@ -84,11 +83,11 @@ Todos los grupos tienen 27 niños o más.
    2 veces, enseñar solo la animación de «toca el topo» y bajar la velocidad un momento.
 3. **Tutorial antes de la primera partida (tutoriales).** Ahora «Cómo jugar» solo sale si se pulsa el botón «?» del menú.
    Enseñarlo solo la primera vez, con un topo de práctica que no quita vidas.
-4. **Un paso entre Fácil y Normal (niveles).** En las partidas reales, Normal es donde más se deja la partida a medias (13 %):
-   pasa de 3 a 6 agujeros.
+4. **Que más niños lleguen a Difícil (niveles).** En las partidas reales, 14 de los 20 niños se quedan en Fácil o en Normal,
+   que pasa de 3 a 6 agujeros.
    - El tutor ya puede bajar los 500 puntos para abrir Normal si un niño se atasca.
    - Normal podría empezar más lento (aceleración desde el escritorio).
-5. **Volver cada día (retención).** DAU/MAU de 0,20 en las partidas reales: cada niño juega pocos días al mes.
+5. **Volver cada día (retención).** DAU/MAU de 0,19 en las partidas reales: cada niño juega pocos días al mes.
    - La clasificación total y el aviso de «¡Has desbloqueado…!» ayudan.
    - Se podría añadir un reto del día.
 

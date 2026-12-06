@@ -143,8 +143,9 @@ def metricas_derivadas(df, jugadores):
 #   clase): el árbol se puede DIBUJAR y leer como preguntas de sí o no
 #   ("¿más de 4 errores por minuto?"). Así podemos comprobar con nuestros ojos si ha
 #   descubierto la regla de frustración que programamos, que es lo que pide el reto.
-#   comparar_modelos() (más abajo) lo comprueba: con nuestros datos el árbol acierta igual o
-#   más que los otros dos, así que no perdemos nada por elegir el que se puede explicar.
+#   comparar_modelos() (más abajo) lo comprueba: con nuestros datos el árbol acierta más que la
+#   regresión logística y solo 1 niño de 54 menos que el random forest, así que casi no perdemos
+#   nada por elegir el que se puede explicar.
 # POR QUÉ max_depth=3: como mucho 3 preguntas seguidas. Con más, el dibujo no se lee y
 #   el árbol empieza a "memorizar" a los niños de entrenamiento en vez de aprender reglas.
 from sklearn.model_selection import train_test_split
@@ -273,8 +274,8 @@ def crear_graficas(df, jugadores, resultado):
     # 1. DURACIÓN DE LAS PARTIDAS (histograma) · pregunta del reto: ¿cómo se distribuyen los datos?
     # QUÉ MUESTRA: eje X = segundos que dura una partida (en tramos); eje Y = cuántas partidas.
     # CÓMO SE LEE: la barra más alta es la duración más habitual.
-    # CONCLUSIÓN (60 partidas reales): duran de 14 s a algo más de 3 minutos, con una media de 82 s
-    #   y la mitad por debajo de 68 s: partidas cortas, a la medida de la atención de un niño de
+    # CONCLUSIÓN (67 partidas reales): duran de 1 s a algo más de 3 minutos, con una media de 75 s
+    #   y la mitad por debajo de 52 s: partidas cortas, a la medida de la atención de un niño de
     #   Infantil. Las muy cortas son niños que pierden las vidas enseguida o salen a medias.
     fig = plt.figure(figsize=(8, 5))
     plt.hist(df["session_length"], bins=20, color=AZUL, edgecolor="white")
@@ -290,9 +291,9 @@ def crear_graficas(df, jugadores, resultado):
     #   rojo Difícil (lo explica el pie de la gráfica).
     # CÓMO SE LEE: si los puntos suben hacia la derecha, más toques dan más puntos. Con los
     #   mismos toques, el color que queda más arriba es la dificultad que da más puntos por toque.
-    # CONCLUSIÓN (partidas reales): a más toques, más puntos (correlación de 0,90; es lógico:
-    #   cada topo suma). Los colores van mezclados: con 60 partidas todavía no se nota que en
-    #   Difícil cada toque valga más (15,0 puntos por toque en Fácil, 14,0 en Normal y 15,3
+    # CONCLUSIÓN (partidas reales): a más toques, más puntos (correlación de 0,91; es lógico:
+    #   cada topo suma). Los colores van mezclados: con 67 partidas todavía no se nota que en
+    #   Difícil cada toque valga más (15,2 puntos por toque en Fácil, 14,1 en Normal y 15,3
     #   en Difícil), aunque según ReglasJuego.kt allí salen más topos enfadados (25 puntos).
     fig = plt.figure(figsize=(8, 5))
     for dificultad in DIFICULTADES:
@@ -312,7 +313,7 @@ def crear_graficas(df, jugadores, resultado):
     # CÓMO SE LEE: cada punto es un día; si la línea sube, ese día jugaron más niños.
     # CONCLUSIÓN (partidas reales): en octubre y noviembre juega 1 niño casi todos los días
     #   (son las pruebas del equipo); los picos de 3 a 5 niños son los días de playtest
-    #   (10-11/11, 25/11 y 1/12). DAU/MAU = 0,20: cada niño juega pocos días al mes.
+    #   (10-11/11, 25/11, 1/12 y 4/12). DAU/MAU = 0,19: cada niño juega pocos días al mes.
     dau = df.groupby("dia")["user_id"].nunique()
     fig = plt.figure(figsize=(10, 4.5))
     plt.plot(dau.index, dau.values, marker="o", markersize=4, color=AZUL, linewidth=2)
@@ -326,9 +327,8 @@ def crear_graficas(df, jugadores, resultado):
     # 4. PARTIDAS ABANDONADAS POR DIFICULTAD (barras) · pregunta del reto: ¿en qué punto abandonan?
     # QUÉ MUESTRA: eje X = dificultad; eje Y = % de partidas que se dejan a medias (de 0 a 100 %).
     # CÓMO SE LEE: cuanto más alta la barra, más partidas de esa dificultad se dejan sin acabar.
-    # CONCLUSIÓN (partidas reales): se abandona poco (1 de cada 10): un 12 % en Fácil, un 13 % en
-    #   Normal y ninguna en Difícil. Más en Fácil y Normal porque ahí están los que acaban de
-    #   empezar y el salto de 3 a 6 agujeros.
+    # CONCLUSIÓN (partidas reales): se abandona poco (1 de cada 10): un 17 % en Fácil, un 12 % en
+    #   Normal y ninguna en Difícil. Más en Fácil porque ahí están los que acaban de empezar.
     abandonadas = (df.groupby("difficulty")["abandoned"].mean() * 100).reindex(DIFICULTADES).fillna(0)
     partidas = df.groupby("difficulty").size().reindex(DIFICULTADES).fillna(0)
     fig, ejes = plt.subplots(figsize=(8, 5))
@@ -347,8 +347,8 @@ def crear_graficas(df, jugadores, resultado):
     #   (Los niños con 0 partidas no salen: aquí solo llegan las partidas, y un niño que no ha
     #   jugado nunca no tiene ninguna.)
     # CÓMO SE LEE: la barra de "1" son los niños que NO vuelven (churn); las demás, los que sí.
-    # CONCLUSIÓN (partidas reales): solo 1 de los 17 niños (6 %) jugó una vez y no volvió; los
-    #   demás juegan de 2 a 5 partidas o más (3,5 de media). OJO: casi todos son compañeros que
+    # CONCLUSIÓN (partidas reales): 3 de los 20 niños (15 %) jugaron una vez y no volvieron; los
+    #   demás juegan de 2 a 5 partidas o más (3,4 de media). OJO: casi todos son compañeros que
     #   prueban el juego, así que aquí casi no hay abandono. Por qué se va un niño lo estudia el
     #   modelo con las sesiones simuladas (gráficas 6 a 8), que sí tienen la regla de frustración.
     partidas_nino = jugadores["sesiones"].clip(upper=5)          # 5, 6, 7... se juntan en "5 o más"
@@ -370,7 +370,7 @@ def crear_graficas(df, jugadores, resultado):
     #   Filas = lo que pasó de verdad; columnas = lo que dijo el modelo.
     # CÓMO SE LEE: la diagonal (arriba-izquierda y abajo-derecha) son los aciertos;
     #   las otras dos casillas, los fallos. Cuanto más oscuro, más niños.
-    # CONCLUSIÓN: la mayoría de los niños caen en la diagonal: el modelo acierta unos 4 de cada 5
+    # CONCLUSIÓN: la mayoría de los niños caen en la diagonal: el modelo acierta casi 9 de cada 10
     #   solo con la primera partida. Ver los números exactos en las tarjetas.
     matriz = resultado["matriz"]
     fig = plt.figure(figsize=(5.5, 5))
@@ -393,10 +393,8 @@ def crear_graficas(df, jugadores, resultado):
     # QUÉ MUESTRA: una barra por dato de la primera partida; su largo = cuánto lo usa el
     #   árbol para decidir (de 0 a 1, suman 1 entre todas).
     # CÓMO SE LEE: la barra más larga es el dato que más pesa.
-    # CONCLUSIÓN: casi todo el peso está en los errores por minuto (la variable de la regla de
-    #   frustración). Los puntos y las ayudas pesan poco: los niños que piden muchas ayudas suelen
-    #   ser también los que hacen pocos puntos, y el árbol usa a veces una y a veces la otra
-    #   porque le dan casi la misma información.
+    # CONCLUSIÓN: casi todo el peso está en los errores por minuto (0,79) y después en las ayudas
+    #   (0,15): son las dos variables de la regla de frustración. Lo demás casi no pesa.
     importancias = resultado["importancias"].sort_values("importancia")
     fig = plt.figure(figsize=(8, 5))
     plt.barh([NOMBRES_FEATURES[f] for f in importancias["feature"]], importancias["importancia"], color=AZUL)
@@ -412,7 +410,7 @@ def crear_graficas(df, jugadores, resultado):
     # CÓMO SE LEE: se empieza arriba; si la respuesta es Sí (True) se baja a la izquierda,
     #   si es No (False) a la derecha. Azul = la mayoría vuelve; naranja = la mayoría no.
     # CONCLUSIÓN: la primera pregunta es "¿errores por minuto ≤ 3,97?", casi exactamente los
-    #   4 errores por minuto de la regla programada; y más abajo aparece "¿ayudas ≤ 1,5?", que es
+    #   4 errores por minuto de la regla programada; y la segunda, por la izquierda, es "¿ayudas ≤ 1,5?",
     #   la otra mitad de la regla (2 ayudas). El árbol las ha encontrado él solo mirando los datos.
     fig = plt.figure(figsize=(16, 8))
     plot_tree(resultado["modelo"], feature_names=[NOMBRES_FEATURES[f] for f in FEATURES],
@@ -432,7 +430,7 @@ def crear_graficas(df, jugadores, resultado):
 # DE DÓNDE SALE CADA COSA:
 #   - Métricas y gráficas de datos: las partidas REALES de la base de datos
 #     (datos/playtest.csv, que descarga 01_playtest.py de la API). Son los niños de verdad.
-#   - Modelo: las sesiones SIMULADAS (datos/sesiones_simuladas.csv). Con 17 niños reales
+#   - Modelo: las sesiones SIMULADAS (datos/sesiones_simuladas.csv). Con 20 niños reales
 #     no puede aprender (y el reto pide simular de 200 a 500 sesiones con los rangos reales).
 #   Es lo mismo que hace la pantalla Métricas del escritorio.
 # POR QUÉ: así tenemos las imágenes para la presentación y los números para EXPLICACION.md.

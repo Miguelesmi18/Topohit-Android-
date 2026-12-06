@@ -13,8 +13,8 @@ Son 3 scripts que se ejecutan en orden desde la carpeta `metricas/`:
 
 | Script | Qué hace | Por qué |
 | --- | --- | --- |
-| `01_playtest.py` | Descarga de la API las partidas **reales** de Infinito (63 de 17 niños) y calcula el mínimo, la media y el máximo de cada variable por dificultad (`datos/rangos.csv`) | Para que la simulación se parezca al juego de verdad |
-| `02_simulacion.py` | Inventa **500 partidas** de **252 niños** con esos rangos y con la regla de frustración (`datos/sesiones_simuladas.csv`) | Con 17 niños no se puede entrenar un modelo ni ver tendencias. El reto pide simular de 200 a 500 sesiones |
+| `01_playtest.py` | Descarga de la API las partidas **reales** de Infinito (70 de 20 niños) y calcula el mínimo, la media y el máximo de cada variable por dificultad (`datos/rangos.csv`) | Para que la simulación se parezca al juego de verdad |
+| `02_simulacion.py` | Inventa **500 partidas** de **266 niños** con esos rangos y con la regla de frustración (`datos/sesiones_simuladas.csv`) | Con 20 niños no se puede entrenar un modelo ni ver tendencias. El reto pide simular de 200 a 500 sesiones |
 | `03_analisis.py` | Inspecciona y limpia los datos. Con las partidas **reales** calcula las métricas y dibuja las 5 gráficas de datos; con las **simuladas** entrena el modelo y dibuja sus 3 gráficas (`graficas/`) | Las métricas tienen que ser de niños de verdad; el modelo necesita muchos niños para aprender |
 
 Dentro de `03_analisis.py`, cada paso es una función:
@@ -44,14 +44,14 @@ de `03_analisis.py`, a través de `metricas_escritorio.py`:
 
 ## 2. Los datos: por qué 500 sesiones y por qué son creíbles
 
-- **Para qué sirven:** solo para **entrenar el modelo**. Las métricas y las gráficas de datos salen de las 60 partidas reales.
+- **Para qué sirven:** solo para **entrenar el modelo**. Las métricas y las gráficas de datos salen de las 67 partidas reales (70 menos 3 de prueba).
 - **Por qué 500:** es el máximo que permite el reto. Lo importante para las gráficas de abandono son los **niños**,
   no las partidas, porque cada niño cuenta una vez, por su primera partida.
   - Antes había 401 partidas, pero solo 133 niños, porque los que volvían jugaban hasta 9 veces.
   - En el grupo «3 ayudas» había 17 niños, y por eso la gráfica de ayudas no enseñaba nada claro.
-  - Ahora los que vuelven juegan de 1 a 4 partidas más. Salen **252 niños**, y el grupo más pequeño tiene 27.
+  - Ahora los que vuelven juegan de 1 a 4 partidas más. Salen **266 niños**, y el grupo más pequeño tiene 22.
 - **Qué la hace creíble:**
-  - Un niño medio saca la **media del playtest real**. En Fácil, la mediana de errores por minuto es 3,5, igual que en las partidas reales.
+  - Un niño medio saca la **media del playtest real**. En Fácil, la mediana de errores por minuto es 4,5 (2,8 en las partidas reales, donde casi todos son compañeros que ya saben jugar).
   - Como en el juego, la partida acaba al perder las vidas: los errores casi siempre valen 5 en Fácil y 3 en Normal y Difícil.
     Los niños con poca habilidad, además, tocan algún agujero vacío de más.
   - Las ayudas las piden los que lo pasan mal, y sobre todo en la primera partida.
@@ -62,7 +62,7 @@ de `03_analisis.py`, a través de `metricas_escritorio.py`:
     - con 5 aciertos seguidos (combo), los puntos valen el doble;
     - en Difícil salen más topos enfadados.
 
-    Un niño medio en Fácil saca unos 17 puntos por topo, como en el playtest real.
+    Un niño medio en Fácil saca unos 17 puntos por topo, como en el playtest real (16,9).
 - **La regla de frustración (la del reto):** si en la primera partida hace **4 errores por minuto o más** o pide **2 ayudas o más**,
   la probabilidad de no volver sube un 75 % (de 0,20 a 0,95). Si la deja a medias, sube un 15 % más.
 - **Lo que hay que decir siempre:** las conclusiones sobre el abandono salen de datos **simulados**. El modelo encuentra la regla
@@ -77,7 +77,7 @@ simulados para adivinar si un niño **volverá a jugar**, mirando solo su **prim
 
 - **y (lo que adivina):** `returning_player` (1 vuelve, 0 no).
 - **X (lo que mira), 6 datos de la primera partida:** duración, puntos, errores por minuto, ayudas, si la abandonó y tiempo de reacción.
-- **Entrenamiento y prueba:** aprende con el 80 % de los niños (201) y se examina con el otro 20 % (51), que no ha visto nunca.
+- **Entrenamiento y prueba:** aprende con el 80 % de los niños (212) y se examina con el otro 20 % (54), que no ha visto nunca.
   `stratify` hace que las dos partes tengan la misma proporción de niños que vuelven.
 
 ### El que usamos: árbol de decisión (`DecisionTreeClassifier`, `max_depth=3`)
@@ -99,12 +99,12 @@ a los niños de entrenamiento en lugar de aprender reglas generales (eso se llam
 
 | Modelo | Cómo funciona, en una frase | accuracy | recall |
 | --- | --- | --- | --- |
-| **Árbol de decisión** | Preguntas de sí o no, en cadena | **0,804** | **0,789** |
-| Regresión logística | Suma cada dato multiplicado por un peso y lo convierte en una probabilidad de 0 a 1 | 0,745 | 0,632 |
-| Random forest | 100 árboles distintos que votan | 0,784 | 0,737 |
+| **Árbol de decisión** | Preguntas de sí o no, en cadena | **0,870** | **0,842** |
+| Regresión logística | Suma cada dato multiplicado por un peso y lo convierte en una probabilidad de 0 a 1 | 0,796 | 0,737 |
+| Random forest | 100 árboles distintos que votan | 0,889 | 0,842 |
 
-Con nuestros datos el árbol es el que más acierta, aunque la diferencia es pequeña (1 a 3 niños de 51).
-Además, es el único que se puede **dibujar y leer**. El reto pregunta si el modelo «ha descubierto la regla de frustración»,
+El random forest acierta **un niño más** de 54 (48 contra 47) y encuentra a los mismos que vuelven (mismo recall).
+Es una diferencia mínima, y a cambio el árbol es el único que se puede **dibujar y leer**. El reto pregunta si el modelo «ha descubierto la regla de frustración»,
 y con el árbol se ve a simple vista: su primera pregunta es «¿errores por minuto ≤ 3,97?».
 
 - Con la regresión logística solo tendríamos unos pesos.
@@ -114,30 +114,30 @@ Los números de la tabla salen de `comparar_modelos()` y se pueden repetir.
 
 ---
 
-## 4. Los resultados del modelo (51 niños de prueba)
+## 4. Los resultados del modelo (54 niños de prueba)
 
 La **matriz de confusión** cuenta aciertos y fallos en 4 casillas:
 
 | | Dice «no vuelve» | Dice «vuelve» |
 | --- | --- | --- |
-| **No volvió (32)** | 26 ✔ (verdaderos negativos) | 6 ✘ (falsos positivos) |
-| **Volvió (19)** | 4 ✘ (falsos negativos) | 15 ✔ (verdaderos positivos) |
+| **No volvió (35)** | 31 ✔ (verdaderos negativos) | 4 ✘ (falsos positivos) |
+| **Volvió (19)** | 3 ✘ (falsos negativos) | 16 ✔ (verdaderos positivos) |
 
 Todos los indicadores salen de esas 4 casillas:
 
 | Indicador | Qué mide | Cuenta | Valor |
 | --- | --- | --- | --- |
-| accuracy | De todos los niños, cuántos acierta | (26 + 15) / 51 | **0,804** |
-| precision | Cuando dice «vuelve», cuántas veces es verdad | 15 / (15 + 6) | **0,714** |
-| recall | De los que vuelven de verdad, cuántos encuentra | 15 / (15 + 4) | **0,789** |
+| accuracy | De todos los niños, cuántos acierta | (31 + 16) / 54 | **0,870** |
+| precision | Cuando dice «vuelve», cuántas veces es verdad | 16 / (16 + 4) | **0,800** |
+| recall | De los que vuelven de verdad, cuántos encuentra | 16 / (16 + 3) | **0,842** |
 
 **Importancia de las variables** (suman 1):
 
-- errores por minuto: **0,80**
-- puntos: 0,13
-- ayudas: 0,06
-- reacción: 0,01
-- las demás: 0
+- errores por minuto: **0,79**
+- ayudas: **0,15**
+- reacción: 0,04
+- duración: 0,02
+- puntos y si la abandonó: 0
 
 ---
 
@@ -150,7 +150,7 @@ y cómo se lee. Las conclusiones están aquí y en los comentarios de `03_analis
 - **Qué muestra:** eje X, la duración en segundos, por tramos; eje Y, cuántas partidas duran eso.
 - **Cómo se lee:** la barra más alta es la duración más habitual.
 - **Conclusión (partidas reales):**
-  - Duran de 14 s a algo más de 3 minutos, con una media de 82 s y la mitad por debajo de 68 s: partidas cortas, a la medida de un niño de Infantil.
+  - Duran de 1 s a algo más de 3 minutos, con una media de 75 s y la mitad por debajo de 52 s: partidas cortas, a la medida de un niño de Infantil.
   - Las muy cortas son niños que pierden las vidas enseguida o salen a medias.
 
 ### 2. ¿Más toques dan más puntos? (`toques_puntos.png`, dispersión)
@@ -158,8 +158,8 @@ y cómo se lee. Las conclusiones están aquí y en los comentarios de `03_analis
   El color es la dificultad: verde Fácil, ámbar Normal y rojo Difícil (lo dice el pie de la gráfica).
 - **Cómo se lee:** si los puntos suben hacia la derecha, más toques dan más puntos.
 - **Conclusión (partidas reales):**
-  - Sí: a más toques, más puntos (correlación de 0,90), porque cada topo suma.
-  - Los colores van mezclados: con 60 partidas todavía no se nota que en Difícil cada toque valga más (unos 15 puntos por toque en las tres),
+  - Sí: a más toques, más puntos (correlación de 0,91), porque cada topo suma.
+  - Los colores van mezclados: con 67 partidas todavía no se nota que en Difícil cada toque valga más (unos 15 puntos por toque en las tres),
     aunque según `ReglasJuego.kt` allí salen más topos enfadados (25 puntos).
 
 ### 3. ¿Cuántos niños juegan cada día? (`actividad_diaria.png`, línea)
@@ -167,42 +167,42 @@ y cómo se lee. Las conclusiones están aquí y en los comentarios de `03_analis
 - **Cómo se lee:** si la línea sube, ese día jugaron más niños.
 - **Conclusión (partidas reales):**
   - En octubre y noviembre juega 1 niño casi todos los días (las pruebas del equipo); los picos de 3 a 5 niños son los días de playtest
-    (10-11/11, 25/11 y 1/12).
-  - DAU/MAU = 0,20: cada niño juega pocos días al mes.
+    (10-11/11, 25/11, 1/12 y 4/12).
+  - DAU/MAU = 0,19: cada niño juega pocos días al mes.
 
 ### 4. ¿En qué dificultad se dejan las partidas a medias? (`abandonadas_dificultad.png`, barras de 0 a 100 %)
 - **Qué muestra:** de cada 100 partidas de cada dificultad, cuántas se dejan a medias desde la pausa.
 - **Cómo se lee:** cuanto más alta la barra, más se abandona.
   El eje va siempre de 0 a 100 % para no exagerar diferencias pequeñas.
 - **Conclusión (partidas reales):**
-  - Se abandona poco: Fácil 12 %, Normal 13 % y Difícil 0 %.
-  - Normal es donde más se deja a medias: es el salto de 3 a 6 agujeros.
+  - Se abandona poco: Fácil 17 %, Normal 12 % y Difícil 0 %.
+  - Fácil es donde más se deja a medias: ahí están los que acaban de empezar.
 
 ### 5. ¿Cuántas partidas juega cada niño? (`partidas_por_nino.png`, barras) ⭐ la más importante
 - **Qué muestra:** los niños, agrupados por las partidas que han jugado en total (1, 2, 3, 4 y 5 o más).
-  El total de niños (17 reales) es el 100 %. Cada barra es el % de ese total que hay en su grupo; encima sale el % y,
+  El total de niños (20 reales) es el 100 %. Cada barra es el % de ese total que hay en su grupo; encima sale el % y,
   entre paréntesis, cuántos niños son. Todas las barras juntas suman 100 %.
 - **Cómo se lee:** la barra de «1» son los niños que **no han vuelto** (churn); las demás, los que sí.
   El eje va de 0 a 100 %.
 - **Por qué no hay barra de 0 partidas:** el análisis solo recibe partidas, y un niño que no ha jugado nunca no tiene ninguna.
 - **Conclusión (partidas reales):**
-  - Solo 1 de los 17 niños (6 %) jugó una vez y no volvió; los demás juegan de 2 a 5 partidas o más (3,5 de media).
+  - 3 de los 20 niños (15 %) jugaron una vez y no volvieron; los demás juegan de 2 a 5 partidas o más (3,4 de media).
   - **Ojo:** casi todos son compañeros que prueban el juego, así que aquí casi no hay abandono.
-  - El que no volvió hizo 40,8 errores por minuto en su primera partida: justo el caso de la regla de frustración.
+  - Uno de los 3 que no volvieron hizo 40,8 errores por minuto en su primera partida: justo el caso de la regla de frustración.
+    Los otros dos jugaron sin errores (uno salió al segundo de empezar); de momento no hay más partidas suyas.
   - Por qué se van lo estudia el modelo con las sesiones simuladas (gráficas 6 a 8). Las cifras por grupo de ayudas y de errores están en `CONCLUSIONES.md`.
 
 ### 6. Modelo: aciertos y fallos (`matriz_confusion.png`)
-- **Qué muestra:** los 51 niños de prueba en 4 casillas. Filas: lo que pasó de verdad; columnas: lo que dijo el modelo.
-- **Cómo se lee:** la diagonal (26 y 15) son los aciertos; las otras dos casillas (6 y 4), los fallos.
-- **Conclusión:** acierta 41 de 51 niños (4 de cada 5) solo con su primera partida.
+- **Qué muestra:** los 54 niños de prueba en 4 casillas. Filas: lo que pasó de verdad; columnas: lo que dijo el modelo.
+- **Cómo se lee:** la diagonal (31 y 16) son los aciertos; las otras dos casillas (4 y 3), los fallos.
+- **Conclusión:** acierta 47 de 54 niños (casi 9 de cada 10) solo con su primera partida.
 
 ### 7. Modelo: ¿qué datos usa para decidir? (`importancias.png`)
 - **Qué muestra:** una barra por dato de la primera partida; su largo es cuánto lo usa el árbol (de 0 a 1).
 - **Cómo se lee:** la barra más larga es el dato que más pesa.
 - **Conclusión:**
-  - El 80 % del peso está en los **errores por minuto**, la variable principal de la regla de frustración.
-  - Los puntos (0,13) y las ayudas (0,06) pesan poco. Los niños que piden muchas ayudas suelen ser también los que hacen pocos
-    puntos, así que esas dos variables le dan al árbol casi la misma información, y a veces usa una y a veces la otra.
+  - Casi el 80 % del peso está en los **errores por minuto**, la variable principal de la regla de frustración.
+  - La segunda son las **ayudas (0,15)**, la otra mitad de la regla. Lo demás casi no pesa.
 
 ### 8. Modelo: el árbol de decisión (`arbol.png`)
 - **Qué muestra:** las preguntas que ha aprendido. En cada caja:
@@ -215,26 +215,27 @@ y cómo se lee. Las conclusiones están aquí y en los comentarios de `03_analis
   - Azul: la mayoría vuelve. Naranja: la mayoría no vuelve.
 - **Conclusión:**
   - Primera pregunta: «¿errores por minuto ≤ 3,97?». Es casi exactamente la regla programada (4 errores por minuto).
-    - Por la derecha (más de 3,97) casi todos acaban en «no vuelve»: de 103 niños, solo vuelven 6.
-    - Por la izquierda (menos de 4 errores por minuto), los que además hacen más de 1324 puntos forman el grupo más grande
-      que vuelve (59 de 68).
-  - Más abajo aparece «¿ayudas ≤ 1,5?», la otra mitad de la regla (2 ayudas): con 2 ayudas o más, «no vuelve».
-  - **El modelo ha descubierto la regla de frustración él solo**, sobre todo la de los errores por minuto.
+    - Por la derecha (más de 3,97) casi todos acaban en «no vuelve»: de 126 niños, solo vuelven 6.
+  - Segunda pregunta, por la izquierda: «¿ayudas ≤ 1,5?», la otra mitad de la regla (2 ayudas).
+    - Con 2 ayudas o más, «no vuelve»: 8 de 8 niños.
+    - Con menos de 4 errores por minuto y como mucho 1 ayuda, vuelven 70 de 78.
+  - **El modelo ha descubierto la regla de frustración él solo, con sus dos mitades**: errores por minuto y ayudas.
 
 ---
 
 ## 6. Preguntas que puede hacer el evaluador
 
-- **¿Por qué datos simulados?** Solo para el modelo: con 17 niños reales no puede aprender, y el reto pide simular de 200 a 500 sesiones con los rangos del playtest.
+- **¿Por qué datos simulados?** Solo para el modelo: con 20 niños reales no puede aprender, y el reto pide simular de 200 a 500 sesiones con los rangos del playtest.
   Las métricas y las gráficas de datos son de las partidas reales de la base de datos.
 - **¿No es trampa que el modelo encuentre una regla que habéis puesto vosotros?** Es justo lo que pide el reto: comprobar que el modelo
   es capaz de descubrirla. Sirve para validar el método; las conclusiones reales llegarán con datos reales.
 - **¿Por qué la primera partida?** Porque es lo único que sabemos de un niño nuevo, y lo que queremos es avisar **antes** de que se vaya.
 - **¿Por qué errores *por minuto* y no errores?** Porque en Infinito la partida acaba al perder las vidas: casi todos tienen 5 errores en Fácil.
   Lo que cambia es **lo rápido** que los hacen. 5 errores en 30 s es frustración; en 3 minutos, no.
-- **¿Por qué el árbol pregunta por los puntos si la regla no habla de puntos?** Porque los niños que lo pasan mal hacen pocos puntos
-  **y** piden ayudas a la vez. Para el árbol, «pocos puntos» y «muchas ayudas» señalan a los mismos niños, y a veces usa una
-  pista y a veces la otra. Por eso las ayudas salen con poca importancia, aunque con 2 ayudas no vuelva el 90 % (`CONCLUSIONES.md`).
+- **¿Por qué el árbol pregunta también por el tiempo de reacción si la regla no habla de él?** Porque los niños con poca habilidad
+  reaccionan más lento **y** fallan más a la vez. Son preguntas de abajo del árbol, que solo separan a unos pocos niños: pesan muy poco (0,04).
+- **¿Por qué usáis el árbol si el random forest acierta un niño más?** Porque la diferencia es de 1 niño de 54 y el árbol se puede
+  dibujar: así se ve que ha encontrado la regla de frustración, que es lo que pregunta el reto.
 - **¿Qué es `random_state=42`?** Una semilla: hace que el «azar» salga siempre igual, para que cualquiera pueda repetir los mismos números.
 - **¿Qué mejoraríais del juego?** Ver `CONCLUSIONES.md`:
   - una primera partida más amable;

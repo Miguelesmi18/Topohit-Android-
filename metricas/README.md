@@ -10,7 +10,7 @@ Se ejecuta desde esta carpeta, en este orden:
 | Script | Qué hace | Salida |
 | --- | --- | --- |
 | `01_playtest.py` | Descarga las partidas reales de Infinito de la API (`GET api/sesiones/todas` con el usuario `profe`, con su `username`) y saca el mínimo, la media y el máximo de cada variable por dificultad | `datos/playtest.csv`, `datos/rangos.csv` |
-| `02_simulacion.py` | Genera **500 sesiones** (252 niños) con esos rangos y con la regla de frustración | `datos/sesiones_simuladas.csv` |
+| `02_simulacion.py` | Genera **500 sesiones** (266 niños) con esos rangos y con la regla de frustración | `datos/sesiones_simuladas.csv` |
 | `03_analisis.py` | Inspecciona y limpia los datos; calcula las métricas derivadas y las gráficas de datos con las **partidas reales** (`datos/playtest.csv`); entrena con las **sesiones simuladas** un árbol de decisión que predice `returning_player`, lo compara con regresión logística y random forest; hace **8 gráficas** | `graficas/*.png`, `graficas/metricas.json` |
 
 ```
@@ -23,11 +23,10 @@ python 03_analisis.py
 ## Cambios del 06/12/2026 (lo obligatorio del reto)
 
 - **Métricas reales, simulación para entrenar:** las métricas derivadas y las 5 gráficas de datos salen de las partidas
-  reales de la base de datos (`datos/playtest.csv`: 60 partidas de 17 niños tras limpiar). Las sesiones simuladas solo se
-  usan para entrenar el modelo, porque con 17 niños no puede aprender. Es lo mismo que hace la pantalla del escritorio.
+  reales de la base de datos (`datos/playtest.csv`: 67 partidas de 20 niños tras limpiar). Las sesiones simuladas solo se
+  usan para entrenar el modelo, porque con 20 niños no puede aprender. Es lo mismo que hace la pantalla del escritorio.
 - **`username`:** es una métrica común obligatoria. `01_playtest.py` la guarda (la API la da con cada partida) y
-  `02_simulacion.py` pone `nino_1`, `nino_2`… a los niños simulados. **Falta volver a ejecutar `01_playtest.py` con la API
-  arrancada** para que `datos/playtest.csv` la tenga.
+  `02_simulacion.py` pone `nino_1`, `nino_2`… a los niños simulados. Ejecutado el 06/12: 70 partidas reales de 20 niños.
 - **Exploración y limpieza, como pide el reto:** `inspeccionar()` enseña `info()`, `describe()` y `head()`, y `cargar()` quita
   filas sin datos básicos (`dropna`), `session_id` repetidos, duraciones de 0 s o de más de 30 minutos, puntos o errores
   negativos y partidas con más de 60 errores por minuto (alguien aporreando la pantalla). En el playtest quita 3 partidas de
@@ -67,12 +66,12 @@ Los datos se reparten 80 % para entrenar y 20 % para probar, con `train_test_spl
 
 **Resultado (semilla 42):**
 
-- accuracy 0,804, precision 0,714 y recall 0,789;
-- regresión logística: accuracy 0,745;
-- random forest: accuracy 0,784.
+- accuracy 0,870, precision 0,800 y recall 0,842 (212 niños para entrenar y 54 para probar);
+- regresión logística: accuracy 0,796;
+- random forest: accuracy 0,889 (1 niño más de 54), pero no se puede dibujar.
 
-La variable más importante es, con diferencia, errores por minuto (0,80): la primera pregunta del árbol es
-«¿errores por minuto ≤ 3,97?», así que el modelo **descubre la regla de frustración**.
+Las variables más importantes son errores por minuto (0,79) y ayudas (0,15). Las dos primeras preguntas del árbol son
+«¿errores por minuto ≤ 3,97?» y «¿ayudas ≤ 1,5?», así que el modelo **descubre la regla de frustración**, con sus dos mitades.
 
 ## Pestaña «Mètriques» (tablet)
 
