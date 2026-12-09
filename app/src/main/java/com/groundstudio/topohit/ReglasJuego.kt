@@ -14,6 +14,12 @@ object ReglasJuego
     const val ACIERTOS_PARA_COMBO = 5
     const val MULTIPLICADOR_COMBO = 2
 
+    // Controlador de velocidad de los topos, igual para todas las dificultades.
+    // 1.0 = velocidad normal (x1). Más de 1 = más rápido (1.5 = x1,5). Menos de 1 = más lento
+    // y se quedan más tiempo en pantalla (0.5 = la mitad de rápido, se ven el doble de tiempo).
+    // Divide el tiempo visible y el tiempo entre topos (también los mínimos).
+    const val VELOCIDAD_TOPOS = 1.0
+
     // Velocidad de salida: empieza como Fácil y va acelerando (incremento de la API, % por segundo)
     const val VISIBLE_BASE_MS = 1500L       // cuánto se ve cada topo al empezar
     const val SALE_CADA_BASE_MS = 1200L     // cada cuánto sale uno al empezar

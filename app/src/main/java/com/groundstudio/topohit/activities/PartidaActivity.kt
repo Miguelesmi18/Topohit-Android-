@@ -403,9 +403,12 @@ class PartidaActivity : PantallaBase()
     {
         val segundos = (reloj / 1000).toInt()
         val factor = Math.pow(1.0 - dificultad.incremento / 100.0, segundos.toDouble())
-        visibleActual = Math.max(ReglasJuego.VISIBLE_MINIMO_MS, (ReglasJuego.VISIBLE_BASE_MS * factor).toLong())
-        saleCadaActual = Math.max(ReglasJuego.SALE_CADA_MINIMO_MS, (ReglasJuego.SALE_CADA_BASE_MS * factor).toLong())
-        lblPartidaVelocidad.text = getString(R.string.partida_velocidad, 1.0 / factor)
+        val visible = Math.max(ReglasJuego.VISIBLE_MINIMO_MS, (ReglasJuego.VISIBLE_BASE_MS * factor).toLong())
+        val saleCada = Math.max(ReglasJuego.SALE_CADA_MINIMO_MS, (ReglasJuego.SALE_CADA_BASE_MS * factor).toLong())
+        // El controlador de velocidad (ReglasJuego.VELOCIDAD_TOPOS) se aplica a todas las dificultades
+        visibleActual = (visible / ReglasJuego.VELOCIDAD_TOPOS).toLong()
+        saleCadaActual = (saleCada / ReglasJuego.VELOCIDAD_TOPOS).toLong()
+        lblPartidaVelocidad.text = getString(R.string.partida_velocidad, ReglasJuego.VELOCIDAD_TOPOS / factor)
     }
 
     // Topos que se esconden (se han escapado) y golpes que terminan
